@@ -1,14 +1,20 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const pool = require('./db');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Test-Route
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Backend läuft!' });
+// Test-Route: prüft Server UND Datenbank
+app.get('/api/health', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT COUNT(*) FROM users');
+    res.json({ status: 'ok', db: 'verbunden', users: result.rows[0].count });
+  } catch (err) {
+    res.status(500).json({ status: 'fehler', message: err.message });
+  }
 });
 
 const PORT = process.env.PORT || 3000;
