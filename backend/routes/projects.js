@@ -90,4 +90,43 @@ router.post('/:projectId/archive', requireOwner, async (req, res) => {
   res.json(result.rows[0]);
 });
 
+// Mitglieder anzeigen (alle Mitglieder dürfen das sehen)
+router.get('/:projectId/members', requireMember, async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id, u.name, u.email, m.role, m.active FROM project_members m
+     JOIN users u ON u.id = m.user_id
+     WHERE m.project_id = $1 ORDER BY m.joined_at`,
+    [req.params.projectId]
+  );
+  res.json(result.rows);
+});
+
+// E01-US02-FR01: Mitglied hinzufügen (nur Projektleitung)
+router.post('/:projectId/members', requireOwner, requireNotArchived, async (req, res) => {
+  const { email } = req.body;
+  const u = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+  if (u.rows.length === 0) {
+    return res.status(404).json({ error: 'Nutzer nicht gefunden' });
+  }
+  // Falls früher entfernt: wieder aktivieren
+  await pool.query(
+    `INSERT INTO project_members (project_id, user_id) VALUES ($1, $2)
+     ON CONFLICT (project_id, user_id) DO UPDATE SET active = TRUE`,
+    [req.params.projectId, u.rows[0].id]
+  );
+  res.status(201).json({ ok: true });
+});
+
+// E01-US02-FR01 + FR03: Mitglied entfernen = als "nicht mehr im Projekt" markieren
+router.delete('/:projectId/members/:userId', requireOwner, requireNotArchived, async (req, res) => {
+  if (Number(req.params.userId) === req.user.id) {
+    return res.status(400).json({ error: 'Projektleitung kann sich nicht selbst entfernen' });
+  }
+  await pool.query(
+    'UPDATE project_members SET active = FALSE WHERE project_id = $1 AND user_id = $2',
+    [req.params.projectId, req.params.userId]
+  );
+  res.json({ ok: true });
+});
+
 module.exports = router;
