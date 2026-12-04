@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
+const requireAuth = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -63,6 +64,11 @@ router.post('/login', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// Wer bin ich? (nur mit Token)
+router.get('/me', requireAuth, (req, res) => {
+  res.json(req.user);
 });
 
 module.exports = router;
