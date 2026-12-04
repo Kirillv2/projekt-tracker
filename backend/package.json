@@ -4,11 +4,12 @@
   "description": "",
   "main": "index.js",
  
-"scripts": {
-  "start": "node server.js",
-  "dev": "node --watch server.js",
-  "test": "vitest run"
-},
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "vitest run",
+    "seed": "node db/seed.js"
+  },
 
 
   "keywords": [],
