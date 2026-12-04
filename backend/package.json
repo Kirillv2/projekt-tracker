@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {
+ 
+"scripts": {
   "start": "node server.js",
-  "dev": "node --watch server.js"
+  "dev": "node --watch server.js",
+  "test": "vitest run"
 },
+
+
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -18,5 +22,9 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }
