@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const requireAuth = require('../middleware/auth');
+const { requireMember, requireOwner, requireNotArchived } = require('../middleware/project');
 
 const router = express.Router();
 router.use(requireAuth); // alle Projekt-Routen nur mit Login (E07-US01-FR02)
@@ -61,6 +62,32 @@ router.get('/', async (req, res) => {
     [req.user.id]
   );
   res.json(result.rows);
+});
+
+// Ein Projekt ansehen (nur Mitglieder)
+router.get('/:projectId', requireMember, async (req, res) => {
+  const result = await pool.query('SELECT * FROM projects WHERE id = $1', [req.params.projectId]);
+  res.json({ ...result.rows[0], role: req.membership.role });
+});
+
+// E01-US01-FR03: Name/Beschreibung bearbeiten (nur Projektleitung, nicht archiviert)
+router.patch('/:projectId', requireOwner, requireNotArchived, async (req, res) => {
+  const { name, description } = req.body;
+  const result = await pool.query(
+    `UPDATE projects SET name = COALESCE($1, name), description = COALESCE($2, description)
+     WHERE id = $3 RETURNING *`,
+    [name, description, req.params.projectId]
+  );
+  res.json(result.rows[0]);
+});
+
+// E01-US01-FR03: Archivieren (nur Projektleitung)
+router.post('/:projectId/archive', requireOwner, async (req, res) => {
+  const result = await pool.query(
+    'UPDATE projects SET archived = TRUE WHERE id = $1 RETURNING *',
+    [req.params.projectId]
+  );
+  res.json(result.rows[0]);
 });
 
 module.exports = router;
