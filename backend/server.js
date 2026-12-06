@@ -21,6 +21,8 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/projects', require('./routes/projects'));
 app.use('/api/projects/:projectId/tasks', require('./routes/tasks'));
 app.use('/api/projects/:projectId/tasks/:taskId/comments', require('./routes/comments'));
+app.use('/api/projects/:projectId/tasks/:taskId/subtasks', require('./routes/subtasks'));
+app.use('/api/projects/:projectId', require('./routes/labels'));
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
