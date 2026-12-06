@@ -31,7 +31,7 @@ test('E07-US02-FR01: Nicht-Mitglied bekommt 403', async () => {
   expect(res.status).toBe(403);
 });
 
-test('E07-US02-FR01: Mitglied darf Projekt sehen', async () => {
+test('E07-US02-FR01 E01-US02-FR02: Mitglied darf Projekt sehen', async () => {
   const res = await request(app).get(`/api/projects/${projectId}`)
     .set('Authorization', `Bearer ${ownerToken}`);
   expect(res.status).toBe(200);
