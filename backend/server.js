@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const pool = require('./db');
+const { startDueDateJob } = require('./dueDateJob');
 
 const app = express();
 app.use(cors());
@@ -19,11 +20,15 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/projects', require('./routes/projects'));
+app.use('/api/notifications', require('./routes/notifications'));
+app.use('/api/dashboard', require('./routes/dashboard'));
 const PORT = process.env.PORT || 3000;
+
 if (require.main === module) {
+  startDueDateJob();
+
   app.listen(PORT, () => {
     console.log(`Server läuft auf http://localhost:${PORT}`);
   });
 }
-
 module.exports = app;
