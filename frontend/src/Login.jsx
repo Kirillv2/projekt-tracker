@@ -2,7 +2,7 @@ import { useState } from 'react';
  
 const API = 'http://localhost:3000/api';
  
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, zumRegistrieren }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fehler, setFehler] = useState('');
@@ -33,6 +33,10 @@ export default function Login({ onLogin }) {
         onChange={(e) => setPassword(e.target.value)} required />
       <button type="submit">Einloggen</button>
       {fehler && <p style={{ color: 'red' }}>{fehler}</p>}
+      <p>
+        Noch kein Konto?{' '}
+        <button type="button" onClick={zumRegistrieren}>Registrieren</button>
+      </p>
     </form>
   );
 }
