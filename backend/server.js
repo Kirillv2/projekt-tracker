@@ -9,21 +9,24 @@ app.use(express.json());
 
 // Test-Route: prüft Server UND Datenbank
 app.get('/api/health', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT COUNT(*) FROM users');
-    res.json({ status: 'ok', db: 'verbunden', users: result.rows[0].count });
-  } catch (err) {
-    res.status(500).json({ status: 'fehler', message: err.message });
-  }
+    try {
+        const result = await pool.query('SELECT COUNT(*) FROM users');
+        res.json({ status: 'ok', db: 'verbunden', users: result.rows[0].count });
+    } catch (err) {
+        res.status(500).json({ status: 'fehler', message: err.message });
+    }
 });
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/projects', require('./routes/projects'));
+app.use('/api/projects/:projectId/tasks', require('./routes/tasks'));
+app.use('/api/projects/:projectId/tasks/:taskId/comments', require('./routes/comments'));
+
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server läuft auf http://localhost:${PORT}`);
-  });
+    app.listen(PORT, () => {
+        console.log(`Server läuft auf http://localhost:${PORT}`);
+    });
 }
 
 module.exports = app;
