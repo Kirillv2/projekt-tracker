@@ -45,21 +45,25 @@ export default function Register({ onLogin, zumLogin }) {
   }
  
   return (
-    <form onSubmit={absenden}>
+    <div className="auth-page">
+    <form className="auth-card" onSubmit={absenden}>
+      <div className="brand"><span className="brand-mark">T</span> TaskFlow</div>
       <h1>Registrieren</h1>
-      <input type="text" placeholder="Name" value={name}
+      <p className="muted">Lege ein Konto an und starte direkt mit deinem ersten Projekt.</p>
+      <input type="text" placeholder="Name" aria-label="Name" value={name}
         onChange={(e) => setName(e.target.value)} required />
-      <input type="email" placeholder="E-Mail" value={email}
+      <input type="email" placeholder="E-Mail" aria-label="E-Mail" value={email}
         onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Passwort" value={password}
+      <input type="password" placeholder="Passwort" aria-label="Passwort" value={password}
         onChange={(e) => setPassword(e.target.value)} required />
-      <button type="submit">Konto anlegen</button>
-      {fehler && <p style={{ color: 'red' }}>{fehler}</p>}
-      <p>
+      <button type="submit" className="btn btn-primary btn-block">Konto anlegen</button>
+      {fehler && <p className="form-error" role="alert">{fehler}</p>}
+      <p className="auth-switch">
         Schon ein Konto?{' '}
-        <button type="button" onClick={zumLogin}>Zum Login</button>
+        <button type="button" className="link" onClick={zumLogin}>Zum Login</button>
       </p>
     </form>
+    </div>
   );
 }
  
