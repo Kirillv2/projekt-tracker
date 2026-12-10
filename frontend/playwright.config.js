@@ -41,6 +41,12 @@ export default defineConfig({
     },
 
     {
+      // Lokal installiertes Google Chrome (spart den Download der Playwright-Browser)
+      name: 'chrome',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    },
+
+    {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
     },
