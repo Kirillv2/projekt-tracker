@@ -12,8 +12,9 @@ import { emptyFilters } from '../lib/filters';
 import ActivityPage from './ActivityPage';
 import BoardPage from './BoardPage';
 import Dashboard from './Dashboard';
+import SettingsPage from './SettingsPage';
 
-const TITLES = { overview: 'Übersicht', board: 'Kanban-Board', mytasks: 'Meine Aufgaben', activity: 'Aktivität' };
+const TITLES = { overview: 'Übersicht', board: 'Kanban-Board', mytasks: 'Meine Aufgaben', activity: 'Aktivität', settings: 'Einstellungen' };
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
 // Rahmen der angemeldeten Anwendung: Navigation, Projektwahl, gemeinsame Dialoge
@@ -102,6 +103,8 @@ export default function Workspace({ user, onLogout }) {
     page = <MyTasks key={projects.map((p) => p.id).join()} projects={projects} user={user} onOpenTask={openFromMyTasks} />;
   } else if (view === 'activity') {
     page = <ActivityPage board={board} hasProjects={hasProjects} onOpenTask={setDetailId} />;
+      } else if (view === 'settings') {
+    page = <SettingsPage board={board} user={user} hasProjects={hasProjects} onChanged={async () => { await loadProjects(); board.reload?.(); }} />;
   } else {
     page = (
       <BoardPage board={board} user={user} filters={filters} onFilters={setFilters} hasProjects={hasProjects}
