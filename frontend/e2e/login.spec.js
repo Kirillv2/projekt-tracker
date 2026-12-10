@@ -7,7 +7,7 @@ test('Login mit richtigem Passwort zeigt den Namen', async ({ page }) => {
   await page.getByPlaceholder('E-Mail').fill('leitung@test.de');
   await page.getByPlaceholder('Passwort').fill('Test1234!');
   await page.getByRole('button', { name: 'Einloggen' }).click();
-  await expect(page.getByText('Eingeloggt als')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ausloggen' })).toBeVisible();
 });
  
 test('Login mit falschem Passwort zeigt einen Fehler', async ({ page }) => {
@@ -15,8 +15,8 @@ test('Login mit falschem Passwort zeigt einen Fehler', async ({ page }) => {
   await page.getByPlaceholder('E-Mail').fill('leitung@test.de');
   await page.getByPlaceholder('Passwort').fill('falsch123');
   await page.getByRole('button', { name: 'Einloggen' }).click();
-  await expect(page.getByText('Eingeloggt als')).not.toBeVisible();
-  await expect(page.locator('p[style*="color: red"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ausloggen' })).not.toBeVisible();
+  await expect(page.getByRole('alert')).toBeVisible();
 });
  
 test('Registrieren legt Konto an und loggt direkt ein', async ({ page }) => {
@@ -27,7 +27,10 @@ test('Registrieren legt Konto an und loggt direkt ein', async ({ page }) => {
   await page.getByPlaceholder('E-Mail').fill(email);
   await page.getByPlaceholder('Passwort').fill('Test1234!');
   await page.getByRole('button', { name: 'Konto anlegen' }).click();
-  await expect(page.getByText('Eingeloggt als E2E Test')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ausloggen' })).toBeVisible();
+  await expect(page.getByText('E2E Test').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Ausloggen' }).click();
+  await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
 });
  
 test('Ausloggen zeigt wieder das Login-Formular', async ({ page }) => {
