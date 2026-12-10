@@ -26,7 +26,7 @@ export default function BoardPage({ board, user, filters, onFilters, hasProjects
     <div className="board-page">
       <div className="board-toolbar">
         <FilterBar filters={filters} onChange={onFilters} members={board.members} labels={board.labels} resultCount={visibleCount} totalCount={board.tasks.length} />
-        {board.hiddenCount > 0 && (
+        {board.canManageColumns && board.hiddenCount > 0 && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={board.restoreColumns} title="Lokal ausgeblendete Spalten wieder anzeigen"><IconRefresh size={14} /> {board.hiddenCount} ausgeblendete Spalte(n) anzeigen</button>
         )}
       </div>

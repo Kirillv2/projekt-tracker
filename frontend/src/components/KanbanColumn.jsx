@@ -27,13 +27,13 @@ function ColumnMenu({ onEdit, onDelete }) {
 }
 
 export default function KanbanColumn({
-  column, taskIds, totalCount, tasksById, labelsByTask, memberById, filtersActive, readOnly,
+  column, taskIds, totalCount, tasksById, labelsByTask, memberById, filtersActive, readOnly, canManage,
   isLast, onOpenTask, onAddTask, onEditColumn, onDeleteColumn,
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, isOver } = useSortable({
     id: column.key,
     data: { type: 'column', columnKey: column.key },
-    disabled: readOnly,
+    disabled: !canManage,
   });
 
   const wip = column.wipLimit;
@@ -48,7 +48,7 @@ export default function KanbanColumn({
       aria-label={`Spalte ${column.name}`}
     >
       <header className="column-header">
-        {!readOnly && (
+        {canManage && (
           <button type="button" ref={setActivatorNodeRef} className="column-grip" {...attributes} {...listeners} aria-label={`Spalte ${column.name} verschieben`} title="Spalte verschieben">
             <IconGrip size={14} />
           </button>
@@ -60,7 +60,7 @@ export default function KanbanColumn({
             WIP {totalCount}/{wip}
           </span>
         )}
-        {!readOnly && <ColumnMenu onEdit={onEditColumn} onDelete={onDeleteColumn} />}
+        {canManage && <ColumnMenu onEdit={onEditColumn} onDelete={onDeleteColumn} />}
       </header>
       {overLimit && <p className="wip-warning">WIP-Limit überschritten</p>}
 

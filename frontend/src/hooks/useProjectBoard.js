@@ -81,6 +81,8 @@ export function useProjectBoard(projectId) {
     [columns, tasks, layout]
   );
   const readOnly = Boolean(project?.archived);
+  // Rolle kommt aus GET /projects/:id (role: 'owner' | 'member'); Spalten verwalten darf nur die Projektleitung (E07-US02-FR02)
+  const canManageColumns = project?.role === 'owner' && !readOnly;
 
   const updateLayout = useCallback(
     (fn) => {
@@ -246,6 +248,7 @@ export function useProjectBoard(projectId) {
   // ---------- Spaltenverwaltung (lokal, siehe lib/columns.js) ----------
   const addColumn = useCallback(
     (name) => {
+      if (!canManageColumns) return;
       const key = newLocalColumnKey();
       updateLayout((l) => ({
         ...l,
@@ -253,24 +256,26 @@ export function useProjectBoard(projectId) {
         order: [...columns.map((c) => c.key), key],
       }));
     },
-    [columns, updateLayout]
+    [columns, updateLayout, canManageColumns]
   );
 
   const editColumn = useCallback(
     (key, { name, wipLimit }) => {
+      if (!canManageColumns) return;
       updateLayout((l) => ({ ...l, overrides: { ...l.overrides, [key]: { ...l.overrides[key], name, wipLimit } } }));
     },
-    [updateLayout]
+    [updateLayout, canManageColumns]
   );
 
   const reorderColumns = useCallback(
-    (keys) => updateLayout((l) => ({ ...l, order: keys })),
-    [updateLayout]
+    (keys) => { if (canManageColumns) updateLayout((l) => ({ ...l, order: keys })); },
+    [updateLayout, canManageColumns]
   );
 
   // Aufgaben müssen vorher verschoben werden (siehe DeleteColumnModal) – hier wird die Spalte nur noch entfernt
   const removeColumn = useCallback(
     (key) => {
+      if (!canManageColumns) return;
       updateLayout((l) => {
         const { [key]: removedLocal, ...localColumns } = l.localColumns;
         void removedLocal;
@@ -285,10 +290,10 @@ export function useProjectBoard(projectId) {
         };
       });
     },
-    [updateLayout]
+    [updateLayout, canManageColumns]
   );
 
-  const restoreColumns = useCallback(() => updateLayout((l) => ({ ...l, hidden: [] })), [updateLayout]);
+  const restoreColumns = useCallback(() => { if (canManageColumns) updateLayout((l) => ({ ...l, hidden: [] })); }, [updateLayout, canManageColumns]);
   const hiddenCount = layout?.hidden.length || 0;
 
   return {
@@ -305,6 +310,7 @@ export function useProjectBoard(projectId) {
     grouped,
     uncertain,
     readOnly,
+    canManageColumns,
     hiddenCount,
     createTask,
     updateTask,
