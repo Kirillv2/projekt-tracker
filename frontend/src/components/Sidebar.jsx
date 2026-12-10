@@ -6,6 +6,7 @@ const NAV = [
   { id: 'board', label: 'Kanban-Board', icon: IconBoard },
   { id: 'mytasks', label: 'Meine Aufgaben', icon: IconCheckCircle },
   { id: 'activity', label: 'Aktivität', icon: IconActivity },
+  { id: 'settings', label: 'Einstellungen', icon: IconOverview },
 ];
 
 export default function Sidebar({ user, projects, projectsStatus, selectedId, view, onNavigate, onSelectProject, onNewProject, onLogout, open, onClose }) {
@@ -24,9 +25,7 @@ export default function Sidebar({ user, projects, projectsStatus, selectedId, vi
               <Icon size={17} /> {label}
             </button>
           ))}
-          <button type="button" className="nav-item is-disabled" disabled title="Noch nicht verfügbar">
-            Einstellungen <span className="soon">Bald</span>
-          </button>
+      
         </nav>
 
         <div className="sidebar-section">
