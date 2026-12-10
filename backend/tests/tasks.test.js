@@ -1,3 +1,4 @@
+
 require('dotenv').config();
 const request = require('supertest');
 const app = require('../server');
@@ -40,7 +41,7 @@ test('E07-US02-FR01: Nicht-Mitglied darf keine Aufgabe anlegen', async () => {
     expect(res.status).toBe(403);
 });
 
-test('E02-US01-FR01 + FR03: Aufgabe startet in 1. Spalte mit eindeutiger Kennung', async () => {
+test('E02-US01-FR01 + E02-US01-FR03: Aufgabe startet in 1. Spalte mit eindeutiger Kennung', async () => {
     const res1 = await request(app).post(`/api/projects/${projectId}/tasks`)
         .set('Authorization', `Bearer ${ownerToken}`)
         .send({ title: 'Erste Aufgabe', priority: 'hoch' });
@@ -55,12 +56,41 @@ test('E02-US01-FR01 + FR03: Aufgabe startet in 1. Spalte mit eindeutiger Kennung
     expect(res2.body.key).toBe(`${key}-2`);
 });
 
-test('E02-US01-FR04 + E05-US02-FR01/02: Feld‰nderung erzeugt Aktivit‰tslog', async () => {
+test('E04-US02-FR01 + E04-US02-FR02: Priorit√§t und F√§lligkeitsdatum setzen und √§ndern', async () => {
+    const dueDate = '2027-01-15';
+
+    const created = await request(app)
+        .post(`/api/projects/${projectId}/tasks`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+            title: 'Aufgabe mit F√§lligkeit',
+            priority: 'hoch',
+            due_date: dueDate
+        });
+
+    expect(created.status).toBe(201);
+    expect(created.body.priority).toBe('hoch');
+    expect(String(created.body.due_date).slice(0, 10)).toBe(dueDate);
+
+    const updated = await request(app)
+        .patch(`/api/projects/${projectId}/tasks/${created.body.id}`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+            priority: 'kritisch',
+            due_date: '2027-01-20'
+        });
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.priority).toBe('kritisch');
+    expect(String(updated.body.due_date).slice(0, 10)).toBe('2027-01-20');
+});
+
+test('E02-US01-FR04 + E05-US02-FR01 + E05-US02-FR02: Feld√§nderung erzeugt Aktivit√§tslog', async () => {
     const patch = await request(app).patch(`/api/projects/${projectId}/tasks/${taskId}`)
         .set('Authorization', `Bearer ${ownerToken}`)
-        .send({ title: 'Ge‰nderter Titel', priority: 'kritisch' });
+        .send({ title: 'Ge√§nderter Titel', priority: 'kritisch' });
     expect(patch.status).toBe(200);
-    expect(patch.body.title).toBe('Ge‰nderter Titel');
+    expect(patch.body.title).toBe('Ge√§nderter Titel');
 
     const log = await request(app).get(`/api/projects/${projectId}/tasks/${taskId}/activities`)
         .set('Authorization', `Bearer ${ownerToken}`);
@@ -70,7 +100,7 @@ test('E02-US01-FR04 + E05-US02-FR01/02: Feld‰nderung erzeugt Aktivit‰tslog', asy
     expect(fields).toContain('priority');
 });
 
-test('E02-US02-FR03: Aufgabe lˆschen entfernt sie vollst‰ndig', async () => {
+test('E02-US02-FR03: Aufgabe l√∂schen entfernt sie vollst√§ndig', async () => {
     const del = await request(app).delete(`/api/projects/${projectId}/tasks/${taskId}`)
         .set('Authorization', `Bearer ${ownerToken}`);
     expect(del.status).toBe(200);
@@ -79,3 +109,63 @@ test('E02-US02-FR03: Aufgabe lˆschen entfernt sie vollst‰ndig', async () => {
         .set('Authorization', `Bearer ${ownerToken}`);
     expect(check.status).toBe(404);
 });
+
+test('E06-US01-FR01: Neue Zuweisung erzeugt Benachrichtigung', async () => {
+    const mitgliedEmail = `zuweisung${t}@test.de`;
+
+    // Zweiten Nutzer registrieren
+    const registrierung = await request(app)
+        .post('/api/auth/register')
+        .send({
+            email: mitgliedEmail,
+            name: 'Zugewiesenes Mitglied',
+            password: 'geheim123'
+        });
+
+    expect(registrierung.status).toBe(201);
+
+    // Nutzer zum Projekt hinzuf√ºgen
+    const hinzufuegen = await request(app)
+        .post(`/api/projects/${projectId}/members`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ email: mitgliedEmail });
+
+    expect(hinzufuegen.status).toBe(201);
+
+    // Aufgabe erstellen
+    const aufgabe = await request(app)
+        .post(`/api/projects/${projectId}/tasks`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ title: 'Aufgabe f√ºr Benachrichtigung' });
+
+    expect(aufgabe.status).toBe(201);
+
+    // Aufgabe dem neuen Mitglied zuweisen
+    const zuweisung = await request(app)
+        .patch(`/api/projects/${projectId}/tasks/${aufgabe.body.id}`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ assignee_id: registrierung.body.id });
+
+    expect(zuweisung.status).toBe(200);
+
+    // Mitglied anmelden
+    const login = await request(app)
+        .post('/api/auth/login')
+        .send({ email: mitgliedEmail, password: 'geheim123' });
+
+    // Benachrichtigungen abrufen
+    const benachrichtigungen = await request(app)
+        .get('/api/notifications')
+        .set('Authorization', `Bearer ${login.body.token}`);
+
+    expect(benachrichtigungen.status).toBe(200);
+    expect(benachrichtigungen.body).toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({
+                task_id: aufgabe.body.id,
+                type: 'assignment'
+            })
+        ])
+    );
+});
+
