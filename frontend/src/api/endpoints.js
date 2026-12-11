@@ -13,11 +13,11 @@ export const api = {
   getProject: (id) => request(p(id)),
   listMembers: (id) => request(`${p(id)}/members`),
   addMember: (id, email) =>
-    request(`${p(id)}/members`, {
-      method: 'POST',
-      body: { email },
-    }),
-
+    request(`${p(id)}/members`, { method: 'POST', body: { email } }),
+  updateProject: (id, body) => request(p(id), { method: 'PATCH', body }),
+  archiveProject: (id) => request(`${p(id)}/archive`, { method: 'POST' }),
+  removeMember: (id, userId) =>
+    request(`${p(id)}/members/${userId}`, { method: 'DELETE' }),
   // Dashboard
   getDashboard: (id) => request(`/dashboard/${id}`),
 

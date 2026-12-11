@@ -114,3 +114,14 @@
   .table td:first-child { display: block; font-size: 15px; padding-bottom: 6px; }
   .table td:first-child::before { display: none; }
 }
+
+/* Einstellungen */
+.content-settings .page { max-width: 720px; margin: 0 auto; display: grid; gap: 20px; }
+.content-settings .card { background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.content-settings label { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 500; }
+.content-settings form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.content-settings form:first-of-type { display: block; }
+.content-settings .member-list { list-style: none; padding: 0; margin: 12px 0 16px; display: grid; gap: 10px; }
+.content-settings .member-list li { display: flex; align-items: center; gap: 10px; }
+.content-settings .member-list li .btn { margin-left: auto; }
+.content-settings form .input[type="email"] { flex: 1; }

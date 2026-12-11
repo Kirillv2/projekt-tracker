@@ -16,6 +16,7 @@ const NAV = [
   { id: 'mytasks', label: 'Meine Aufgaben', icon: IconCheckCircle },
   { id: 'activity', label: 'Aktivität', icon: IconActivity },
   { id: 'notifications', label: 'Benachrichtigungen', icon: IconActivity },
+  { id: 'settings', label: 'Einstellungen', icon: IconOverview },
 ];
 
 export default function Sidebar({
@@ -65,15 +66,7 @@ export default function Sidebar({
               <Icon size={17} /> {label}
             </button>
           ))}
-
-          <button
-            type="button"
-            className="nav-item is-disabled"
-            disabled
-            title="Noch nicht verfügbar"
-          >
-            Einstellungen <span className="soon">Bald</span>
-          </button>
+      
         </nav>
 
         <div className="sidebar-section">

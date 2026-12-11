@@ -29,7 +29,7 @@ function collisionDetection(args) {
 
 export default function KanbanBoard({ board, filters, userId, onOpenTask, onCreateTask, onEditColumn, onDeleteColumn, onAddColumn }) {
   const notify = useToast();
-  const { columns, grouped, tasks, labelsByTask, members, readOnly } = board;
+  const { columns, grouped, tasks, labelsByTask, members, readOnly, canManageColumns } = board;
   const [dragItems, setDragItems] = useState(null);
   const [activeTask, setActiveTask] = useState(null);
   const [activeColumn, setActiveColumn] = useState(null);
@@ -155,6 +155,7 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
               memberById={memberById}
               filtersActive={filtersActive}
               readOnly={readOnly}
+              canManage={canManageColumns}
               isLast={c.key === lastKey && columns.length > 1}
               onOpenTask={onOpenTask}
               onAddTask={() => onCreateTask(c.key)}
@@ -163,7 +164,7 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
             />
           ))}
         </SortableContext>
-        {!readOnly && (
+        {canManageColumns && (
           <button type="button" className="add-column" onClick={onAddColumn}><IconPlus size={15} /> Spalte hinzufügen</button>
         )}
       </div>

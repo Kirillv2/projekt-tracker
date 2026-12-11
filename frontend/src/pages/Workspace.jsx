@@ -14,21 +14,32 @@ import ActivityPage from './ActivityPage';
 import BoardPage from './BoardPage';
 import Dashboard from './Dashboard';
 import NotificationsPage from './NotificationsPage';
-
+import SettingsPage from './SettingsPage';
 const TITLES = {
-  overview: 'Übersicht',
-  board: 'Kanban-Board',
-  mytasks: 'Meine Aufgaben',
-  activity: 'Aktivität',
-  notifications: 'Benachrichtigungen',
+  
+overview: 'Übersicht',
+  
+board: 'Kanban-Board',
+  
+mytasks: 'Meine Aufgaben',
+  
+activity: 'Aktivität',
+  
+notifications: 'Benachrichtigungen',
+  
+settings: 'Einstellungen',
 };
-
 const read = (k) => {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
+  
+try {
+    
+return localStorage.getItem(k);
+  
+} catch {
+    
+return null;
+  
+}
 };
 
 // Rahmen der angemeldeten Anwendung: Navigation, Projektwahl, gemeinsame Dialoge
@@ -176,15 +187,48 @@ export default function Workspace({ user, onLogout }) {
       />
     );
   } else if (view === 'activity') {
-    page = (
-      <ActivityPage
-        board={board}
-        hasProjects={hasProjects}
-        onOpenTask={setDetailId}
-      />
-    );
-  } else if (view === 'notifications') {
-    page = <NotificationsPage />;
+  
+page = (
+      
+<ActivityPage
+        
+board={board}
+        
+hasProjects={hasProjects}
+        
+onOpenTask={setDetailId}
+      
+/>
+    
+);
+  
+} else if (view === 'notifications') {
+    
+page = <NotificationsPage />;
+  
+} else if (view === 'settings') {
+    
+page = (
+      
+<SettingsPage
+        
+board={board}
+        
+user={user}
+        
+hasProjects={hasProjects}
+        
+onChanged={async () => {
+          
+await loadProjects();
+          
+board.reload?.();
+        
+}}
+      
+/>
+    
+);
   } else {
     page = (
       <BoardPage
