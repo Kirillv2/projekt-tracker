@@ -54,13 +54,22 @@ async function checkDueDates() {
   }
 }
 
-// Jeden Tag um Mitternacht ausführen
+// Tägliche Prüfung um Mitternacht
 function startDueDateJob() {
-  cron.schedule('0 0 * * *', checkDueDates, {
+  cron.schedule('0 0 * * *', () => {
+    checkDueDates().catch((err) => {
+      console.error('Tägliche Fälligkeitsprüfung fehlgeschlagen:', err);
+    });
+  }, {
     timezone: 'Europe/Berlin'
   });
 
   console.log('Tägliche Fälligkeitsprüfung eingerichtet.');
+
+  // Einmal direkt beim Start des Backends prüfen
+  checkDueDates().catch((err) => {
+    console.error('Fälligkeitsprüfung beim Start fehlgeschlagen:', err);
+  });
 }
 
 module.exports = { checkDueDates, startDueDateJob };
