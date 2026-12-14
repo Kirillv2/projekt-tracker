@@ -100,6 +100,32 @@ test('E02-US01-FR04 + E05-US02-FR01 + E05-US02-FR02: Feldänderung erzeugt Aktiv
     expect(fields).toContain('priority');
 });
 
+test('E02-US01-FR02: Zuweisung, Status und Fälligkeit setzen und abrufen', async () => {
+    const me = await request(app).get('/api/auth/me')
+        .set('Authorization', `Bearer ${ownerToken}`);
+    const cols = await pool.query(
+        'SELECT id FROM board_columns WHERE project_id = $1 ORDER BY position ASC',
+        [projectId]
+    );
+    const zielSpalteId = cols.rows[1].id;
+
+    const patch = await request(app).patch(`/api/projects/${projectId}/tasks/${taskId}`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+            assignee_id: me.body.id,
+            column_id: zielSpalteId,
+            due_date: '2026-12-31'
+        });
+    expect(patch.status).toBe(200);
+
+    const check = await request(app).get(`/api/projects/${projectId}/tasks/${taskId}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+    expect(check.status).toBe(200);
+    expect(check.body.assignee_id).toBe(me.body.id);
+    expect(check.body.column_id).toBe(zielSpalteId);
+    expect(check.body.due_date).toBeTruthy();
+});
+
 test('E02-US02-FR03: Aufgabe löschen entfernt sie vollständig', async () => {
     const del = await request(app).delete(`/api/projects/${projectId}/tasks/${taskId}`)
         .set('Authorization', `Bearer ${ownerToken}`);
