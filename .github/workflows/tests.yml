@@ -27,10 +27,6 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tracker
       JWT_SECRET: ci-test-secret
 
-    defaults:
-      run:
-        working-directory: backend
-
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +38,7 @@ jobs:
         run: npm ci
 
       - name: Datenbankschema anlegen
-        run: psql "$DATABASE_URL" -f db/schema.sql
+        run: psql "$DATABASE_URL" -f backend/db/schema.sql
 
       - name: Tests ausführen
         run: npm test
