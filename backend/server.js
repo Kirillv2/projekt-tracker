@@ -1,13 +1,18 @@
 require('dotenv').config();
+ 
+// Ohne .env (z. B. beim Prof) gibt es kein JWT_SECRET -> Standardwert nur für lokal
+if (!process.env.JWT_SECRET) {
+  process.env.JWT_SECRET = 'nur-lokal-dev-secret';
+}
 const express = require('express');
 const cors = require('cors');
 const pool = require('./db');
 const { startDueDateJob } = require('./dueDateJob');
-
+ 
 const app = express();
 app.use(cors());
 app.use(express.json());
-
+ 
 // Test-Route: prüft Server UND Datenbank
 app.get('/api/health', async (req, res) => {
   try {
@@ -17,7 +22,7 @@ app.get('/api/health', async (req, res) => {
     res.status(500).json({ status: 'fehler', message: err.message });
   }
 });
-
+ 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/projects', require('./routes/projects'));
 app.use('/api/projects/:projectId/tasks', require('./routes/tasks'));
@@ -27,7 +32,7 @@ app.use('/api/projects/:projectId/tasks/:taskId/subtasks', require('./routes/sub
 app.use('/api/projects/:projectId', require('./routes/labels'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/dashboard', require('./routes/dashboard'));
-
+ 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   startDueDateJob();
@@ -35,5 +40,5 @@ if (require.main === module) {
     console.log(`Server läuft auf http://localhost:${PORT}`);
   });
 }
-
+ 
 module.exports = app;
