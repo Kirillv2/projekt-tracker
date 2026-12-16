@@ -53,7 +53,7 @@ export default function KanbanColumn({
             <IconGrip size={14} />
           </button>
         )}
-        <h2 className="column-title" title={column.local ? 'Lokale Spalte (noch nicht im Backend gespeichert)' : undefined}>{column.name}</h2>
+        <h2 className="column-title">{column.name}</h2>
         <span className="count" aria-label={`${taskIds.length} Aufgaben`}>{filtersActive ? `${taskIds.length}/${totalCount}` : totalCount}</span>
         {wip != null && (
           <span className={`wip ${overLimit ? 'wip-over' : atLimit ? 'wip-full' : ''}`} title={`WIP-Limit: höchstens ${wip} Aufgaben gleichzeitig`}>

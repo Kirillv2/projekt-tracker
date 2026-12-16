@@ -1,23 +1,32 @@
 import { useState } from 'react';
 import Modal from './Modal';
-
+ 
 // Spalte anlegen oder bearbeiten (Name + WIP-Limit)
 export function ColumnModal({ column, onSubmit, onClose }) {
   const [name, setName] = useState(column?.name ?? '');
   const [wip, setWip] = useState(column?.wipLimit ?? '');
   const [error, setError] = useState('');
-
-  function submit(e) {
+  const [busy, setBusy] = useState(false);
+ 
+  async function submit(e) {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return setError('Bitte einen Namen eingeben.');
     if (trimmed.length > 50) return setError('Der Name darf höchstens 50 Zeichen lang sein.');
     const limit = wip === '' ? null : Number(wip);
     if (limit != null && (!Number.isInteger(limit) || limit < 1)) return setError('Das WIP-Limit muss eine ganze Zahl ab 1 sein.');
-    onSubmit({ name: trimmed, wipLimit: limit });
-    onClose();
+    // F-05: Speichern geht jetzt ans Backend -> auf Antwort warten, Fehler anzeigen
+    setBusy(true);
+    setError('');
+    try {
+      await onSubmit({ name: trimmed, wipLimit: limit });
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
   }
-
+ 
   return (
     <Modal
       title={column ? 'Spalte bearbeiten' : 'Neue Spalte'}
@@ -25,7 +34,7 @@ export function ColumnModal({ column, onSubmit, onClose }) {
       size="sm"
       footer={<>
         <button type="button" className="btn btn-secondary" onClick={onClose}>Abbrechen</button>
-        <button type="submit" form="column-form" className="btn btn-primary">{column ? 'Speichern' : 'Spalte anlegen'}</button>
+        <button type="submit" form="column-form" className="btn btn-primary" disabled={busy}>{column ? 'Speichern' : 'Spalte anlegen'}</button>
       </>}
     >
       <form id="column-form" onSubmit={submit} className="form">
@@ -38,20 +47,19 @@ export function ColumnModal({ column, onSubmit, onClose }) {
           <input type="number" min="1" value={wip} onChange={(e) => setWip(e.target.value)} placeholder="Kein Limit" />
           <small className="hint">Maximale Anzahl gleichzeitiger Aufgaben. Wird überschritten, wird die Spalte markiert.</small>
         </label>
-        <p className="notice">Spaltenverwaltung wird derzeit nur in diesem Browser gespeichert – das Backend bietet dafür noch keine Schnittstelle.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
     </Modal>
   );
 }
-
+ 
 // Löschen mit Sicherheitsnetz: Aufgaben müssen in eine andere Spalte verschoben werden
 export function DeleteColumnModal({ column, count, others, onConfirm, onClose }) {
   const [target, setTarget] = useState(others[0]?.key ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const blocked = others.length === 0;
-
+ 
   async function confirm() {
     setBusy(true);
     setError('');
@@ -63,7 +71,7 @@ export function DeleteColumnModal({ column, count, others, onConfirm, onClose })
       setBusy(false);
     }
   }
-
+ 
   return (
     <Modal
       title={`Spalte „${column.name}“ löschen`}
@@ -91,12 +99,11 @@ export function DeleteColumnModal({ column, count, others, onConfirm, onClose })
       ) : (
         <p>Die Spalte ist leer und kann sicher gelöscht werden.</p>
       )}
-      {!blocked && !column.local && <p className="notice">Das Backend kann Spalten noch nicht löschen: Die Spalte wird nur in diesem Browser ausgeblendet.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </Modal>
   );
 }
-
+ 
 export function ConfirmModal({ title, children, confirmLabel = 'Löschen', onConfirm, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -125,3 +132,4 @@ export function ConfirmModal({ title, children, confirmLabel = 'Löschen', onCon
     </Modal>
   );
 }
+ 
