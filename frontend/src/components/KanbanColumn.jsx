@@ -3,7 +3,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import SortableTaskCard from './TaskCard';
 import { IconDots, IconEdit, IconGrip, IconPlus, IconTrash } from './Icons';
-
+ 
 function ColumnMenu({ onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -25,7 +25,7 @@ function ColumnMenu({ onEdit, onDelete }) {
     </div>
   );
 }
-
+ 
 export default function KanbanColumn({
   column, taskIds, totalCount, tasksById, labelsByTask, memberById, filtersActive, readOnly, canManage,
   isLast, onOpenTask, onAddTask, onEditColumn, onDeleteColumn,
@@ -35,11 +35,11 @@ export default function KanbanColumn({
     data: { type: 'column', columnKey: column.key },
     disabled: !canManage,
   });
-
+ 
   const wip = column.wipLimit;
   const overLimit = wip != null && totalCount > wip;
   const atLimit = wip != null && totalCount === wip;
-
+ 
   return (
     <section
       ref={setNodeRef}
@@ -63,7 +63,7 @@ export default function KanbanColumn({
         {canManage && <ColumnMenu onEdit={onEditColumn} onDelete={onDeleteColumn} />}
       </header>
       {overLimit && <p className="wip-warning">WIP-Limit überschritten</p>}
-
+ 
       <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
         <div className="column-body">
           {taskIds.map((id) => {
@@ -77,6 +77,7 @@ export default function KanbanColumn({
                 disabled={readOnly}
                 labels={labelsByTask[id] || []}
                 assigneeName={memberById.get(task.assignee_id)?.name}
+                assigneeRemoved={memberById.get(task.assignee_id)?.active === false}
                 done={isLast}
                 onOpen={() => onOpenTask(id)}
               />
@@ -87,10 +88,11 @@ export default function KanbanColumn({
           )}
         </div>
       </SortableContext>
-
+ 
       {!readOnly && (
         <button type="button" className="add-task" onClick={onAddTask}><IconPlus size={14} /> Aufgabe hinzufügen</button>
       )}
     </section>
   );
 }
+ 

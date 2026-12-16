@@ -10,12 +10,13 @@ import {
   rememberServerIds,
   saveLayout,
 } from '../lib/columns';
-
+ 
 // Lädt ein Projekt (Aufgaben, Mitglieder, Labels, Spalten) und bündelt alle Änderungen daran.
 export function useProjectBoard(projectId) {
   const [state, setState] = useState({ status: 'idle', error: null });
   const [project, setProject] = useState(null);
   const [members, setMembers] = useState([]);
+  const [allMembers, setAllMembers] = useState([]); // F-02: auch entfernte Mitglieder (active=false)
   const [labels, setLabels] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [labelsByTask, setLabelsByTask] = useState({});
@@ -24,7 +25,7 @@ export function useProjectBoard(projectId) {
   const byStatusRef = useRef([]);
   const [layout, setLayout] = useState(null);
   const projectRef = useRef(projectId);
-
+ 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!projectId) return;
     if (!silent) setState({ status: 'loading', error: null });
@@ -40,15 +41,16 @@ export function useProjectBoard(projectId) {
       const perLabel = await Promise.all(lab.map((l) => api.listLabelTasks(projectId, l.id)));
       const map = {};
       lab.forEach((l, i) => perLabel[i].forEach((t) => { (map[t.id] ||= []).push(l); }));
-
+ 
       if (projectRef.current !== projectId) return;
       let lay = loadLayout(projectId);
       const inference = inferServerColumns(tsk, dash.byStatus || [], lay.serverIds);
       lay = rememberServerIds(lay, inference);
       saveLayout(projectId, lay);
-
+ 
       setProject(proj);
       setMembers(mem.filter((m) => m.active));
+      setAllMembers(mem);
       setLabels(lab);
       setTasks(tsk);
       setLabelsByTask(map);
@@ -62,7 +64,7 @@ export function useProjectBoard(projectId) {
       setState({ status: 'error', error: err.message });
     }
   }, [projectId]);
-
+ 
   useEffect(() => {
     projectRef.current = projectId;
     setProject(null);
@@ -71,7 +73,7 @@ export function useProjectBoard(projectId) {
     if (projectId) load();
     else setState({ status: 'idle', error: null });
   }, [projectId, load]);
-
+ 
   const columns = useMemo(
     () => (layout ? buildColumns(serverColumns, layout) : []),
     [serverColumns, layout]
@@ -83,7 +85,7 @@ export function useProjectBoard(projectId) {
   const readOnly = Boolean(project?.archived);
   // Rolle kommt aus GET /projects/:id (role: 'owner' | 'member'); Spalten verwalten darf nur die Projektleitung (E07-US02-FR02)
   const canManageColumns = project?.role === 'owner' && !readOnly;
-
+ 
   const updateLayout = useCallback(
     (fn) => {
       setLayout((current) => {
@@ -94,12 +96,12 @@ export function useProjectBoard(projectId) {
     },
     [projectId]
   );
-
+ 
   // ---------- Aufgaben ----------
   const patchLocalTask = useCallback((id, patch) => {
     setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   }, []);
-
+ 
   const placeTask = useCallback(
     async (taskId, columnKey, cols = columns) => {
       const col = cols.find((c) => c.key === columnKey);
@@ -113,7 +115,7 @@ export function useProjectBoard(projectId) {
     },
     [columns, projectId, updateLayout, patchLocalTask]
   );
-
+ 
   const createTask = useCallback(
     async (values, { labelIds = [], columnKey } = {}) => {
       const created = await api.createTask(projectId, values);
@@ -145,7 +147,7 @@ export function useProjectBoard(projectId) {
     },
     [projectId, labels, placeTask, columns, tasks, layout, updateLayout]
   );
-
+ 
   const updateTask = useCallback(
     async (taskId, patch) => {
       const updated = await api.updateTask(projectId, taskId, patch);
@@ -154,7 +156,7 @@ export function useProjectBoard(projectId) {
     },
     [projectId, patchLocalTask]
   );
-
+ 
   const deleteTask = useCallback(
     async (taskId) => {
       await api.deleteTask(projectId, taskId);
@@ -167,7 +169,7 @@ export function useProjectBoard(projectId) {
     },
     [projectId, updateLayout]
   );
-
+ 
   // Übernimmt eine neue Anordnung { spaltenKey: [taskIds] } optimistisch und schreibt sie ins Backend.
   const applyOrder = useCallback(
     async (next) => {
@@ -175,7 +177,7 @@ export function useProjectBoard(projectId) {
       const taskById = new Map(tasks.map((t) => [t.id, t]));
       let localTasks = { ...layout.localTasks };
       const optimistic = new Map();
-
+ 
       for (const col of columns) {
         const ids = next[col.key] || [];
         const before = (grouped[col.key] || []).map((t) => t.id);
@@ -198,11 +200,11 @@ export function useProjectBoard(projectId) {
       // Aufgaben, die in eine Server-Spalte gewandert sind, dürfen nicht mehr lokal zugeordnet sein
       const serverIds = new Set(columns.filter((c) => !isLocalColumn(c)).flatMap((c) => next[c.key] || []));
       localTasks = Object.fromEntries(Object.entries(localTasks).map(([k, ids]) => [k, ids.filter((i) => !serverIds.has(i))]));
-
+ 
       const snapshot = { tasks, layout };
       setTasks((ts) => ts.map((t) => (optimistic.has(t.id) ? { ...t, ...optimistic.get(t.id) } : t)));
       updateLayout((l) => ({ ...l, localTasks }));
-
+ 
       try {
         await Promise.all(patches.map(([id, patch]) => api.updateTask(projectId, id, patch)));
       } catch (err) {
@@ -214,7 +216,7 @@ export function useProjectBoard(projectId) {
     },
     [tasks, layout, columns, grouped, projectId, updateLayout, load]
   );
-
+ 
   const moveTaskToColumn = useCallback(
     async (taskId, columnKey) => {
       const next = Object.fromEntries(columns.map((c) => [c.key, grouped[c.key].map((t) => t.id).filter((id) => id !== taskId)]));
@@ -223,8 +225,8 @@ export function useProjectBoard(projectId) {
     },
     [columns, grouped, applyOrder]
   );
-
-
+ 
+ 
   // ---------- Labels ----------
   const createLabel = useCallback(
     async (name, color) => {
@@ -234,7 +236,7 @@ export function useProjectBoard(projectId) {
     },
     [projectId]
   );
-
+ 
   const setTaskLabels = useCallback(
     async (taskId, nextIds) => {
       const current = (labelsByTask[taskId] || []).map((l) => l.id);
@@ -244,7 +246,7 @@ export function useProjectBoard(projectId) {
     },
     [projectId, labels, labelsByTask]
   );
-
+ 
   // ---------- Spaltenverwaltung (lokal, siehe lib/columns.js) ----------
   const addColumn = useCallback(
     (name) => {
@@ -258,7 +260,7 @@ export function useProjectBoard(projectId) {
     },
     [columns, updateLayout, canManageColumns]
   );
-
+ 
   const editColumn = useCallback(
     (key, { name, wipLimit }) => {
       if (!canManageColumns) return;
@@ -266,12 +268,12 @@ export function useProjectBoard(projectId) {
     },
     [updateLayout, canManageColumns]
   );
-
+ 
   const reorderColumns = useCallback(
     (keys) => { if (canManageColumns) updateLayout((l) => ({ ...l, order: keys })); },
     [updateLayout, canManageColumns]
   );
-
+ 
   // Aufgaben müssen vorher verschoben werden (siehe DeleteColumnModal) – hier wird die Spalte nur noch entfernt
   const removeColumn = useCallback(
     (key) => {
@@ -292,10 +294,10 @@ export function useProjectBoard(projectId) {
     },
     [updateLayout, canManageColumns]
   );
-
+ 
   const restoreColumns = useCallback(() => { if (canManageColumns) updateLayout((l) => ({ ...l, hidden: [] })); }, [updateLayout, canManageColumns]);
   const hiddenCount = layout?.hidden.length || 0;
-
+ 
   return {
     projectId,
     status: state.status,
@@ -303,6 +305,7 @@ export function useProjectBoard(projectId) {
     reload: load,
     project,
     members,
+    allMembers,
     labels,
     tasks,
     labelsByTask,
@@ -326,3 +329,4 @@ export function useProjectBoard(projectId) {
     restoreColumns,
   };
 }
+ 

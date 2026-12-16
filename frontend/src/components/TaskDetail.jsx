@@ -10,12 +10,12 @@ import { ConfirmModal } from './ColumnDialogs';
 import { IconCalendar, IconEdit, IconPlus, IconTrash, IconX } from './Icons';
 import Modal from './Modal';
 import { LoadingState } from './States';
-
+ 
 export default function TaskDetail({ taskId, board, onClose, onEdit }) {
   const notify = useToast();
-  const { projectId, readOnly, columns, grouped, members, labelsByTask } = board;
+  const { projectId, readOnly, columns, grouped, members, allMembers, labelsByTask } = board;
   const task = board.tasks.find((t) => t.id === taskId);
-
+ 
   const [comments, setComments] = useState([]);
   const [subtasks, setSubtasks] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -25,7 +25,7 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
   const [commentText, setCommentText] = useState('');
   const [subtaskText, setSubtaskText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
-
+ 
   const loadExtras = useCallback(async () => {
     try {
       const [c, s, a] = await Promise.all([
@@ -43,27 +43,29 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
       setLoading(false);
     }
   }, [projectId, taskId]);
-
+ 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadExtras();
   }, [loadExtras]);
-
+ 
   const refreshActivities = () => api.listActivities(projectId, taskId).then(setActivities).catch(() => {});
-
+ 
   const names = useMemo(() => ({
     columnNameById: Object.fromEntries(columns.filter((c) => c.serverId != null).map((c) => [c.serverId, c.name])),
-    memberNameById: Object.fromEntries(members.map((m) => [m.id, m.name])),
-  }), [columns, members]);
-
+    memberNameById: Object.fromEntries(allMembers.map((m) => [m.id, m.name])),
+  }), [columns, allMembers]);
+ 
   if (!task) return null;
-
+ 
   const columnKey = columns.find((c) => (grouped[c.key] || []).some((t) => t.id === task.id))?.key ?? '';
   const isDone = columns.length > 1 && columnKey === columns[columns.length - 1].key;
   const due = dueState(task.due_date, isDone);
   const labels = labelsByTask[task.id] || [];
-  const assignee = members.find((m) => m.id === task.assignee_id);
-
+  // F-02: in allen Mitgliedern suchen, damit auch entfernte Personen gefunden werden
+  const assignee = allMembers.find((m) => m.id === task.assignee_id);
+  const assigneeRemoved = assignee?.active === false;
+ 
   async function run(action, errorText) {
     try {
       await action();
@@ -72,9 +74,9 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
       notify(`${errorText}: ${err.message}`, 'error');
     }
   }
-
+ 
   const patch = (data) => run(() => board.updateTask(task.id, data), 'Änderung fehlgeschlagen');
-
+ 
   async function addComment(e) {
     e.preventDefault();
     const body = commentText.trim();
@@ -85,7 +87,7 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
       setCommentText('');
     }, 'Kommentar nicht gespeichert');
   }
-
+ 
   async function addSubtask(e) {
     e.preventDefault();
     const title = subtaskText.trim();
@@ -96,19 +98,19 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
       setSubtaskText('');
     }, 'Unteraufgabe nicht gespeichert');
   }
-
+ 
   const toggleSubtask = (s) => run(async () => {
     const updated = await api.updateSubtask(projectId, task.id, s.id, { done: !s.done });
     setSubtasks((list) => list.map((x) => (x.id === s.id ? updated : x)));
   }, 'Unteraufgabe nicht geändert');
-
+ 
   const removeSubtask = (s) => run(async () => {
     await api.deleteSubtask(projectId, task.id, s.id);
     setSubtasks((list) => list.filter((x) => x.id !== s.id));
   }, 'Unteraufgabe nicht gelöscht');
-
+ 
   const doneCount = subtasks.filter((s) => s.done).length;
-
+ 
   return (
     <Modal
       variant="drawer"
@@ -125,7 +127,7 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
             <button type="button" className="btn btn-ghost btn-sm btn-danger-text" onClick={() => setConfirmDelete(true)}><IconTrash size={14} /> Löschen</button>
           </div>
         )}
-
+ 
         <dl className="detail-grid">
           <dt>Status</dt>
           <dd>
@@ -144,8 +146,10 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
             {assignee && <Avatar name={assignee.name} size={22} />}
             <select value={task.assignee_id ?? ''} disabled={readOnly} onChange={(e) => patch({ assignee_id: e.target.value ? Number(e.target.value) : null })}>
               <option value="">Nicht zugewiesen</option>
+              {assigneeRemoved && <option value={assignee.id} disabled>{assignee.name} (nicht mehr im Projekt)</option>}
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
+            {assigneeRemoved && <span className="badge badge-muted">nicht mehr im Projekt</span>}
           </dd>
           <dt>Fällig am</dt>
           <dd>
@@ -157,12 +161,12 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
             {labels.length ? labels.map((l) => <LabelChip key={l.id} label={l} />) : <span className="muted">Keine Labels</span>}
           </dd>
         </dl>
-
+ 
         <section className="detail-section">
           <h4>Beschreibung</h4>
           {task.description ? <p className="detail-description">{task.description}</p> : <p className="muted">Keine Beschreibung vorhanden.</p>}
         </section>
-
+ 
         {loading ? <LoadingState /> : loadError ? (
           <p className="form-error" role="alert">Details konnten nicht geladen werden: {loadError} <button type="button" className="link" onClick={loadExtras}>Erneut versuchen</button></p>
         ) : (
@@ -188,7 +192,7 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
                 </form>
               )}
             </section>
-
+ 
             <section className="detail-section">
               <div className="tabs" role="tablist">
                 <button type="button" role="tab" aria-selected={tab === 'comments'} className={tab === 'comments' ? 'is-active' : ''} onClick={() => setTab('comments')}>Kommentare ({comments.length})</button>
@@ -231,7 +235,7 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
           </>
         )}
       </div>
-
+ 
       {confirmDelete && (
         <ConfirmModal
           title="Aufgabe löschen?"
@@ -244,3 +248,4 @@ export default function TaskDetail({ taskId, board, onClose, onEdit }) {
     </Modal>
   );
 }
+ 
