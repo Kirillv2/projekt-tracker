@@ -1,14 +1,13 @@
-require('dotenv').config();
 const bcrypt = require('bcryptjs');
-const pool = require('../db');
-
+ 
 const konten = [
   { email: 'leitung@test.de', name: 'Lena Leitung', password: 'Test1234!' },
   { email: 'mitglied@test.de', name: 'Max Mitglied', password: 'Test1234!' },
   { email: 'gast@test.de', name: 'Gina Gast', password: 'Test1234!' },
 ];
-
-async function seed() {
+ 
+// pool = alles mit einer query()-Funktion (pg Pool oder eingebaute PGlite-DB)
+async function seed(pool) {
   const ids = [];
   for (const k of konten) {
     const hash = await bcrypt.hash(k.password, 10);
@@ -20,7 +19,7 @@ async function seed() {
     );
     ids.push(r.rows[0].id);
   }
-
+ 
   // Demo-Projekt: Lena leitet, Max ist Mitglied, Gina ist nicht dabei
   const p = await pool.query(
     `INSERT INTO projects (name, key, description, owner_id)
@@ -30,13 +29,13 @@ async function seed() {
     [ids[0]]
   );
   const projectId = p.rows[0].id;
-
+ 
   await pool.query(
     `INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, 'owner'), ($1, $3, 'member')
      ON CONFLICT DO NOTHING`,
     [projectId, ids[0], ids[1]]
   );
-
+ 
   const spalten = ['To Do', 'In Arbeit', 'Erledigt'];
   const vorhanden = await pool.query('SELECT 1 FROM board_columns WHERE project_id = $1', [projectId]);
   if (vorhanden.rows.length === 0) {
@@ -47,9 +46,16 @@ async function seed() {
       );
     }
   }
-
+ 
   console.log('Testkonten und Demo-Projekt angelegt ✅');
-  await pool.end();
 }
-
-seed();
+ 
+module.exports = { seed };
+ 
+// Direkt gestartet mit "npm run seed"
+if (require.main === module) {
+  require('dotenv').config();
+  const pool = require('../db');
+  seed(pool).then(() => pool.end());
+}
+ 
