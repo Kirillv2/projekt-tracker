@@ -103,7 +103,8 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
     if (type === 'column') {
       if (over && over.id !== active.id) {
         const keys = columns.map((c) => c.key);
-        board.reorderColumns(arrayMove(keys, keys.indexOf(active.id), keys.indexOf(over.id)));
+        board.reorderColumns(arrayMove(keys, keys.indexOf(active.id), keys.indexOf(over.id)))
+          .catch((err) => notify(err.message, 'error'));
       }
       return;
     }

@@ -3,36 +3,30 @@ import FilterBar from '../components/FilterBar';
 import KanbanBoard from '../components/KanbanBoard';
 import { ColumnModal, DeleteColumnModal } from '../components/ColumnDialogs';
 import { EmptyState, ErrorState, LoadingState } from '../components/States';
-import { IconBoard, IconRefresh } from '../components/Icons';
+import { IconBoard } from '../components/Icons';
 import { matchesFilters } from '../lib/filters';
 import { useToast } from '../context/toastContext';
-
+ 
 export default function BoardPage({ board, user, filters, onFilters, hasProjects, onOpenTask, onCreateTask, onNewProject }) {
   const notify = useToast();
   const [columnModal, setColumnModal] = useState(null); // { column? } | null
   const [deleting, setDeleting] = useState(null);
-
+ 
   if (!hasProjects) {
     return <div className="page"><section className="card"><EmptyState icon={<IconBoard size={30} />} title="Noch kein Projekt"
       action={<button type="button" className="btn btn-primary" onClick={onNewProject}>Projekt anlegen</button>}>Ein Kanban-Board gehört immer zu einem Projekt.</EmptyState></section></div>;
   }
   if (board.status === 'error') return <div className="page"><ErrorState message={board.error} onRetry={board.reload} /></div>;
   if (board.status !== 'ready' || !board.project) return <div className="page"><LoadingState label="Board wird geladen …" /></div>;
-
+ 
   const labelsByTask = board.labelsByTask;
   const visibleCount = board.tasks.filter((t) => matchesFilters(t, filters, { userId: user.id, labelsByTask })).length;
-
+ 
   return (
     <div className="board-page">
       <div className="board-toolbar">
         <FilterBar filters={filters} onChange={onFilters} members={board.members} labels={board.labels} resultCount={visibleCount} totalCount={board.tasks.length} />
-        {board.canManageColumns && board.hiddenCount > 0 && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={board.restoreColumns} title="Lokal ausgeblendete Spalten wieder anzeigen"><IconRefresh size={14} /> {board.hiddenCount} ausgeblendete Spalte(n) anzeigen</button>
-        )}
       </div>
-      {board.uncertain && (
-        <p className="notice notice-warn">Die Spaltenzuordnung konnte nicht eindeutig aus den Backend-Daten bestimmt werden. Bitte prüfe, ob Aufgaben in der richtigen Spalte stehen.</p>
-      )}
       {board.tasks.length === 0 && (
         <p className="notice">Dieses Board ist noch leer. Lege mit „Aufgabe hinzufügen“ die erste Aufgabe an.</p>
       )}
@@ -46,16 +40,17 @@ export default function BoardPage({ board, user, filters, onFilters, hasProjects
         onEditColumn={(column) => setColumnModal({ column })}
         onDeleteColumn={(column) => setDeleting(column)}
       />
-
+ 
       {columnModal && (
         <ColumnModal
           column={columnModal.column}
           onClose={() => setColumnModal(null)}
-          onSubmit={(values) => {
-            if (columnModal.column) board.editColumn(columnModal.column.key, values);
+          onSubmit={async (values) => {
+            // F-05: wird im Backend gespeichert, Fehler zeigt das Formular an
+            if (columnModal.column) await board.editColumn(columnModal.column.key, values);
             else {
-              board.addColumn(values.name);
-              notify('Spalte angelegt (lokal gespeichert)', 'success');
+              await board.addColumn(values);
+              notify('Spalte angelegt', 'success');
             }
           }}
         />
@@ -74,7 +69,7 @@ export default function BoardPage({ board, user, filters, onFilters, hasProjects
               next[targetKey] = [...next[targetKey], ...ids];
               await board.applyOrder(next);
             }
-            board.removeColumn(deleting.key);
+            await board.removeColumn(deleting.key);
             notify(`Spalte „${deleting.name}“ gelöscht`, 'success');
           }}
         />
@@ -82,4 +77,5 @@ export default function BoardPage({ board, user, filters, onFilters, hasProjects
     </div>
   );
 }
-
+ 
+ 

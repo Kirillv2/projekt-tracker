@@ -21,6 +21,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/projects', require('./routes/projects'));
 app.use('/api/projects/:projectId/tasks', require('./routes/tasks'));
+app.use('/api/projects/:projectId/columns', require('./routes/columns')); // F-05
 app.use('/api/projects/:projectId/tasks/:taskId/comments', require('./routes/comments'));
 app.use('/api/projects/:projectId/tasks/:taskId/subtasks', require('./routes/subtasks'));
 app.use('/api/projects/:projectId', require('./routes/labels'));

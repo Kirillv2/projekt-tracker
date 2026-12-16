@@ -1,12 +1,12 @@
-
+ 
 import { request, downloadFile } from './client';
-
+ 
 const p = (id) => `/projects/${id}`;
-
+ 
 export const api = {
   // Authentifizierung
   me: () => request('/auth/me'),
-
+ 
   // Projekte und Mitglieder
   listProjects: () => request('/projects'),
   createProject: (body) => request('/projects', { method: 'POST', body }),
@@ -18,16 +18,25 @@ export const api = {
   archiveProject: (id) => request(`${p(id)}/archive`, { method: 'POST' }),
   removeMember: (id, userId) =>
     request(`${p(id)}/members/${userId}`, { method: 'DELETE' }),
+  // F-05: Board-Spalten (Backend statt localStorage)
+  listColumns: (id) => request(`${p(id)}/columns`),
+  createColumn: (id, body) =>
+    request(`${p(id)}/columns`, { method: 'POST', body }),
+  updateColumn: (id, columnId, body) =>
+    request(`${p(id)}/columns/${columnId}`, { method: 'PATCH', body }),
+  deleteColumn: (id, columnId) =>
+    request(`${p(id)}/columns/${columnId}`, { method: 'DELETE' }),
+ 
   // Dashboard
   getDashboard: (id) => request(`/dashboard/${id}`),
-
+ 
   // E08-US01-FR03: CSV-Export
   exportTasksCsv: (id) =>
     downloadFile(
       `/dashboard/${id}/export.csv`,
       `projekt-${id}-aufgaben.csv`
     ),
-
+ 
   // E06-US01: Benachrichtigungen
   listNotifications: () => request('/notifications'),
   updateNotification: (id, is_read) =>
@@ -35,7 +44,7 @@ export const api = {
       method: 'PATCH',
       body: { is_read },
     }),
-
+ 
   // Aufgaben
   listTasks: (id) => request(`${p(id)}/tasks`),
   createTask: (id, body) =>
@@ -46,7 +55,7 @@ export const api = {
     request(`${p(id)}/tasks/${taskId}`, { method: 'DELETE' }),
   listActivities: (id, taskId) =>
     request(`${p(id)}/tasks/${taskId}/activities`),
-
+ 
   // Kommentare
   listComments: (id, taskId) =>
     request(`${p(id)}/tasks/${taskId}/comments`),
@@ -55,7 +64,7 @@ export const api = {
       method: 'POST',
       body: { body },
     }),
-
+ 
   // Unteraufgaben
   listSubtasks: (id, taskId) =>
     request(`${p(id)}/tasks/${taskId}/subtasks`),
@@ -73,7 +82,7 @@ export const api = {
     request(`${p(id)}/tasks/${taskId}/subtasks/${subId}`, {
       method: 'DELETE',
     }),
-
+ 
   // Labels
   listLabels: (id) => request(`${p(id)}/labels`),
   createLabel: (id, body) =>
@@ -90,3 +99,4 @@ export const api = {
       method: 'DELETE',
     }),
 };
+ 
