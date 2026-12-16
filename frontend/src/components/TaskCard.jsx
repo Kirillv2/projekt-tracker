@@ -5,10 +5,10 @@ import { dueState, formatDate } from '../lib/dates';
 import Avatar from './Avatar';
 import { LabelChip, PriorityBadge } from './Badges';
 import { IconCalendar } from './Icons';
-
+ 
 // Reine Darstellung der Karte (wird auch im DragOverlay verwendet)
 export const TaskCardView = forwardRef(function TaskCardView(
-  { task, labels = [], assigneeName, done, onOpen, style, className = '', ...rest },
+  { task, labels = [], assigneeName, assigneeRemoved = false, done, onOpen, style, className = '', ...rest },
   ref
 ) {
   const due = dueState(task.due_date, done);
@@ -37,19 +37,25 @@ export const TaskCardView = forwardRef(function TaskCardView(
             <IconCalendar size={13} /> {formatDate(task.due_date)}
           </span>
         ) : <span />}
-        {assigneeName ? <Avatar name={assigneeName} size={22} /> : <span className="unassigned" title="Nicht zugewiesen" />}
+        {assigneeName ? (
+          <span className="task-assignee">
+            {/* F-02: Zuweisung an ein entferntes Mitglied bleibt sichtbar, aber markiert */}
+            {assigneeRemoved && <span className="badge badge-muted">nicht mehr im Projekt</span>}
+            <Avatar name={assigneeName} size={22} title={assigneeRemoved ? `${assigneeName} (nicht mehr im Projekt)` : assigneeName} />
+          </span>
+        ) : <span className="unassigned" title="Nicht zugewiesen" />}
       </div>
     </article>
   );
 });
-
+ 
 export default function SortableTaskCard({ task, columnKey, disabled, onOpen, ...props }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     data: { type: 'task', columnKey },
     disabled,
   });
-
+ 
   const onKeyDown = (e) => {
     if (e.key === 'Enter' && e.target === e.currentTarget) {
       e.preventDefault();
@@ -58,7 +64,7 @@ export default function SortableTaskCard({ task, columnKey, disabled, onOpen, ..
       listeners?.onKeyDown?.(e);
     }
   };
-
+ 
   return (
     <TaskCardView
       ref={setNodeRef}
@@ -73,3 +79,4 @@ export default function SortableTaskCard({ task, columnKey, disabled, onOpen, ..
     />
   );
 }
+ 

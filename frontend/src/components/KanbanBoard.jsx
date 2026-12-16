@@ -9,7 +9,7 @@ import { useToast } from '../context/toastContext';
 import KanbanColumn from './KanbanColumn';
 import { TaskCardView } from './TaskCard';
 import { IconPlus } from './Icons';
-
+ 
 function collisionDetection(args) {
   const type = args.active.data.current?.type;
   const containers = args.droppableContainers;
@@ -26,14 +26,14 @@ function collisionDetection(args) {
   if (inColumn.length === 0) return [colHit];
   return closestCenter({ ...args, droppableContainers: inColumn }).slice(0, 1);
 }
-
+ 
 export default function KanbanBoard({ board, filters, userId, onOpenTask, onCreateTask, onEditColumn, onDeleteColumn, onAddColumn }) {
   const notify = useToast();
-  const { columns, grouped, tasks, labelsByTask, members, readOnly, canManageColumns } = board;
+  const { columns, grouped, tasks, labelsByTask, allMembers, readOnly, canManageColumns } = board;
   const [dragItems, setDragItems] = useState(null);
   const [activeTask, setActiveTask] = useState(null);
   const [activeColumn, setActiveColumn] = useState(null);
-
+ 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     // Auf Touch-Geräten erst nach kurzem Halten ziehen, damit Scrollen weiter möglich bleibt
@@ -43,24 +43,25 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
       keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
     })
   );
-
+ 
   const tasksById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
-  const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  // F-02: alle Mitglieder (auch entfernte), damit deren Aufgaben nicht als "Nicht zugewiesen" erscheinen
+  const memberById = useMemo(() => new Map(allMembers.map((m) => [m.id, m])), [allMembers]);
   const base = useMemo(
     () => Object.fromEntries(columns.map((c) => [c.key, (grouped[c.key] || []).map((t) => t.id)])),
     [columns, grouped]
   );
   const items = dragItems ?? base;
-
+ 
   const filtersActive = hasActiveFilters(filters);
   const visible = useMemo(() => {
     const set = new Set();
     for (const t of tasks) if (matchesFilters(t, filters, { userId, labelsByTask })) set.add(t.id);
     return set;
   }, [tasks, filters, userId, labelsByTask]);
-
+ 
   const containerOf = (list, id) => Object.keys(list).find((k) => list[k].includes(id));
-
+ 
   function onDragStart({ active }) {
     if (active.data.current?.type === 'column') {
       setActiveColumn(columns.find((c) => c.key === active.id));
@@ -69,14 +70,14 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
       setActiveTask(tasksById.get(active.id));
     }
   }
-
+ 
   function onDragOver({ active, over }) {
     if (active.data.current?.type !== 'task' || !over || !dragItems) return;
     const from = containerOf(dragItems, active.id);
     const overType = over.data.current?.type;
     const to = overType === 'column' ? over.id : containerOf(dragItems, over.id);
     if (!from || !to || from === to) return;
-
+ 
     setDragItems((cur) => {
       const target = cur[to];
       let index = target.length;
@@ -93,12 +94,12 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
       };
     });
   }
-
+ 
   async function onDragEnd({ active, over }) {
     const type = active.data.current?.type;
     setActiveTask(null);
     setActiveColumn(null);
-
+ 
     if (type === 'column') {
       if (over && over.id !== active.id) {
         const keys = columns.map((c) => c.key);
@@ -106,7 +107,7 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
       }
       return;
     }
-
+ 
     let final = dragItems;
     setDragItems(null);
     if (!final) return;
@@ -124,15 +125,15 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
       notify(`Verschieben fehlgeschlagen: ${err.message}`, 'error');
     }
   }
-
+ 
   function onDragCancel() {
     setDragItems(null);
     setActiveTask(null);
     setActiveColumn(null);
   }
-
+ 
   const lastKey = columns[columns.length - 1]?.key;
-
+ 
   return (
     <DndContext
       sensors={sensors}
@@ -174,6 +175,7 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
             task={activeTask}
             labels={labelsByTask[activeTask.id] || []}
             assigneeName={memberById.get(activeTask.assignee_id)?.name}
+            assigneeRemoved={memberById.get(activeTask.assignee_id)?.active === false}
             className="is-overlay"
           />
         )}
@@ -182,3 +184,4 @@ export default function KanbanBoard({ board, filters, userId, onOpenTask, onCrea
     </DndContext>
   );
 }
+ 
